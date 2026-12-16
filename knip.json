@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/sw.ts",
+    "api/*.ts",
+    "scripts/*.mjs",
+    "scripts/dev-memory-db.ts",
+    "scripts/restore-backup.ts",
+    "tests/**/*.test.ts",
+    "src/**/*.test.{ts,tsx}",
+    "tests/helpers.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "shared/**/*.ts", "scripts/**/*.{ts,mjs}"],
+  "ignoreDependencies": [
+    "@fontsource/kantumruy-pro",
+    "@fontsource-variable/inter",
+    "@fontsource-variable/kantumruy-pro",
+    "@fontsource-variable/newsreader",
+    "@fontsource-variable/quicksand"
+  ]
+}
