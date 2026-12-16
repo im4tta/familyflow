@@ -16,7 +16,8 @@
     "lint": "biome check",
     "format": "biome check --write",
     "knip": "knip",
-    "keys": "node scripts/generate-keys.mjs"
+    "keys": "node scripts/generate-keys.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.137.0",
