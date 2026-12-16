@@ -1,195 +1,86 @@
-<div align="center">
-
-<img src="https://api.dicebear.com/7.x/shapes/svg?seed=FamilyFlow&backgroundColor=6366f1&size=80" width="80" height="80" alt="FamilyFlow Logo" />
-
 # FamilyFlow
 
-**A beautiful, all-in-one family management app — built with love.**
+A family app for health, growth, money and plans, in English and Khmer. It installs on phones as a PWA, signs in with passkeys and sends real push notifications. A Telegram bot and an AI assistant let the family add things in plain words.
 
-Track your child's growth, health, finances, and daily life in one elegant Progressive Web App, powered by AI and synced to the cloud.
-
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite)](https://vitejs.dev)
-[![Neon](https://img.shields.io/badge/Neon-Postgres-00E699?style=flat-square&logo=postgresql)](https://neon.tech)
-[![Gemini](https://img.shields.io/badge/Gemini-AI-4285F4?style=flat-square&logo=google)](https://ai.google.dev)
-[![PWA](https://img.shields.io/badge/PWA-Ready-5A0FC8?style=flat-square&logo=pwa)](https://web.dev/progressive-web-apps)
-
-</div>
-
----
-
-## What is FamilyFlow?
-
-FamilyFlow is a **Progressive Web App** designed for modern families to manage everything in one place — from a baby's first steps to monthly budgets, vaccination schedules, and family trips. It works offline, installs on any device, and speaks both **English and Khmer (ភាសាខ្មែរ)**.
-
----
+> **Status:** this repository is the starting point for the public, hosted version. It is a single-family app today; multi-family hosting with Google sign-in is the next milestone (see _Roadmap_).
 
 ## Features
 
-### 🏠 Dashboard
-A live overview of your family's day — upcoming appointments, active illnesses, recent expenses, latest growth measurements, and next developmental milestones at a glance.
+- **Health:** medical cards, vaccines (with the schedule), illnesses with temperature and dose logs, medicine plans, growth and milestones for children; vitals (blood pressure, pulse, weight/BMI, waist) and lab results (with photo scan) for adults; a glucose log book.
+- **Money:** expenses and budgets, subscriptions (free trials, price rises), usual bills, water and electricity bills (with photo scan), bank statement import, loans with schedules, reminders and a financial health view, shared costs, pocket money.
+- **Family Board:** jobs, points and rewards for children, insurance and savings plans for a child's future, a memory book, parenting lessons.
+- **Plans:** calendar, tasks and chores, school (assignments, grades, attendance), activities, documents with renewal reminders, goals, a trip planner, shopping list and home supplies.
+- **Everywhere:** search, a morning brief, a monthly PDF report, backup/export/restore, Liquid Glass appearance, light and dark.
 
-### 👶 Development
-- Track **physical, cognitive, and social milestones** against WHO standards
-- Log **growth measurements** (height, weight, head circumference) with visual charts
-- Compare against WHO Child Growth Standards with interactive graphs
+## What runs where
 
-### 🏥 Health
-- Full **medical history** per family member — vaccines, visits, medications, illnesses, allergies, grooming
-- **Vaccination schedule** aligned to Cambodia's national immunization program
-- Medication tracker with dosage, frequency, and photo support
-- **Emergency card** with blood type, allergies, and doctor info
+- **Browser:** React 19 + Vite + Tailwind, routed by URL. It never talks to the database.
+- **Server:** one Vercel serverless function, `api/index.ts` (every `/api/...` path is rewritten to it in `vercel.json`), in front of Postgres (Neon). It handles sign-in, every read and write, photos, push and passkeys.
+- **Daily job:** Vercel Cron calls `/api/cron/reminders` each morning to create the day's reminders and log recurring subscription expenses.
 
-### 💰 Finance
-- Track **expenses** by category (Medical, Food, Childcare, Toys, Clothes, Travel)
-- **Subscription manager** with auto-renewal tracking and lifecycle status
-- **Monthly budget** with visual spend vs. budget progress
-- **Home Loan Tracker** — CIMB approval pipeline, amortization schedule, early payoff simulator, and lock-in period countdown
-
-### 🗓️ Planning
-- Plan **family trips** with itinerary tasks, start/end times, and status tracking
-- Save **ideas** for future adventures
-- Duplicate and manage trip templates
-
-### 📊 Analytics
-- Monthly expense charts and health event breakdowns
-- Illness frequency trends over time
-- Export financial, health, and growth data as reports
-
-### 👨‍👩‍👧 Caregivers
-- Manage **family member profiles** with roles, access levels, and medical details
-- Role-based access: Full, Limited, or View Only
-- Supports Parents, Grandparents, Nannies, Babysitters, and Children
-
-### 🤖 AI Advisor
-- Powered by **Google Gemini 2.0 Flash**
-- Ask questions about symptoms, vaccines, development, and health trends
-- Get **AI-generated child development insights** with growth summaries and activity suggestions
-- **Quick Add** — describe an expense or health record in plain language and AI parses it into structured data
-- Fully bilingual responses (English & Khmer)
-
-### 📅 Calendar
-- Unified family calendar with health events, trips, and milestones
-- **Khmer lunar calendar** integration with zodiac year, Buddhist era, and lunar day
-
-### ⚙️ Settings
-- 10 accent color themes, 5 font choices, 3 UI styles (Glass, Minimal, Neumorphic)
-- 6 animated live backgrounds (Floating Lines, Pixel Snow, Dot Grid, Color Bends, Prism)
-- Adjustable glass intensity, corner radius, and layout density
-- Full English / Khmer language toggle
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React 19, TypeScript 5.8 |
-| Build Tool | Vite 6 |
-| Database | Neon Serverless Postgres |
-| AI | Google Gemini 2.0 Flash (`@google/genai`) |
-| Charts | Recharts |
-| Icons | Lucide React |
-| PWA | Web App Manifest + Service Worker |
-| Styling | Tailwind CSS (via CDN) |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- A [Neon](https://neon.tech) database (free tier works)
-- A [Google AI Studio](https://aistudio.google.com) API key
-
-### Installation
+## Local development
 
 ```bash
-# Clone the repo
-git clone https://github.com/your-username/familyflow.git
-cd familyflow
-
-# Install dependencies
 npm install
+npm run dev          # http://localhost:3000, UI and API together
 ```
 
-### Environment Setup
+Without `DATABASE_URL` the API uses a throwaway in-memory Postgres (PGlite); sign in as `demo` / `demo-password`. Put real values in `.env.local` to work against a real database (see `.env.example`).
 
-Create a `.env.local` file in the root:
+| Script                                |                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `npm run dev`                         | dev server (UI + API)                                                       |
+| `npm run build`                       | production build into `dist/`                                               |
+| `npm test`                            | unit, API, migration and translation tests (real Postgres engine in memory) |
+| `npm run typecheck` / `lint` / `knip` | TypeScript, Biome, unused code                                              |
+| `npm run keys`                        | generate secrets and VAPID keys                                             |
 
-```env
-GEMINI_API_KEY=your_google_gemini_api_key
-DATABASE_URL=postgres://user:password@host/dbname?sslmode=require
+`.npmrc` sets `legacy-peer-deps=true`, which avoids an npm resolver crash with this dependency set.
+
+## Deploy on Vercel
+
+1. **Database:** create a Postgres database (Neon works well). Migrations run automatically on the first request and only add tables or columns.
+2. **Secrets:** run `npm run keys`. It prints `SESSION_SECRET`, `CRON_SECRET` and the VAPID push keys.
+3. **Environment variables** (Vercel → Project → Settings → Environment Variables), see `.env.example`:
+
+   | Variable                                                 | Required      | Notes                                                                                                        |
+   | -------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------ |
+   | `DATABASE_URL`                                           | yes           | Postgres connection string                                                                                   |
+   | `SESSION_SECRET`                                         | yes           | 32+ random characters                                                                                        |
+   | `FAMILY_USERS`                                           | yes           | JSON list of the first accounts, e.g. `[{"username":"parent","name":"Dad","role":"Admin","password":"..."}]` |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for push      | from `npm run keys`                                                                                          |
+   | `CRON_SECRET`                                            | for reminders | Vercel sends it to the cron route automatically                                                              |
+   | `TELEGRAM_BOT_TOKEN`                                     | for the bot   | from @BotFather                                                                                              |
+   | `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`                  | for AI        | free-text entries, photo scans, the assistant. If both are set, Claude is used                               |
+
+4. Import the repository into Vercel (framework: Vite). `vercel.json` sets the API function, the cron schedule, SPA routing and security headers.
+5. Sign in, add a passkey in **Settings**, and turn on notifications on each phone. On iPhone, web push works only after **Share → Add to Home Screen**.
+
+Keep the function and the database in the same region (for Cambodia, Singapore): the app makes several database calls per request.
+
+## Security
+
+- Signed session cookies bound to a session version; roles come from the database, not the cookie.
+- Passwords hashed with scrypt; rate limits on sign-in, passkeys, AI and scan endpoints.
+- Writes must come from the app's own origin; uploads are served sandboxed with `nosniff`.
+- A strict Content-Security-Policy (`vercel.json`): no inline scripts, no eval.
+- Birthdays, blood types and allergies are not sent to the AI unless an admin allows it.
+
+## Project layout
+
+```
+api/index.ts   single API entry (router)
+api/_lib/      auth, sessions, passkeys, push, reminders, data access, migrations, Telegram bot, assistant, photo scans
+shared/        types, validation (zod) and pure logic shared by the app, the API and the bot, with tests
+src/           React app: shell and router, views, components, services, service worker
+tests/         API, logic and database-upgrade tests
+docs/          architecture notes
+scripts/       key generator, in-memory database for local dev
 ```
 
-> The app will auto-initialize the database schema on first run — no manual migrations needed.
+## Roadmap
 
-### Run Locally
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-### Build for Production
-
-```bash
-npm run build
-```
-
----
-
-## Database
-
-FamilyFlow uses **Neon Serverless Postgres**. The schema is auto-created on first launch via `initDB()`. You can also find the full schema in [`db_schema.sql`](./db_schema.sql).
-
-Tables: `milestones`, `health_records`, `expenses`, `trips`, `caregivers`, `growth_records`, `app_settings`
-
----
-
-## PWA Installation
-
-FamilyFlow is installable as a native-like app on any device:
-
-- **Android / Chrome**: Tap the "Add to Home Screen" prompt
-- **iOS / Safari**: Share → Add to Home Screen
-- **Desktop / Chrome**: Click the install icon in the address bar
-
----
-
-## Localization
-
-The app supports full bilingual UI:
-
-| Language | Code |
-|---|---|
-| English | `en` |
-| Khmer (ភាសាខ្មែរ) | `km` |
-
-Switch languages anytime from the Settings screen.
-
----
-
-## Security Notes
-
-- All credentials must be stored in `.env.local` — never committed to version control
-- `.env.local` is listed in `.gitignore`
-- The app uses environment variables injected at build time via Vite
-- Authentication is session-based using `localStorage`
-
----
-
-## License
-
-MIT — free to use, modify, and distribute.
-
----
-
-<div align="center">
-
-Built with ❤️ for families everywhere.
-
-</div>
+1. Multi-family hosting: Google sign-in, every row scoped to a family, invitations.
+2. One shared Telegram bot for all families.
+3. Hosted AI with per-family limits.
+4. Privacy-friendly analytics, a privacy policy and account deletion.

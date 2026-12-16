@@ -1,0 +1,1028 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Hide scrollbar but keep functionality */
+::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+  background: transparent;
+  font-family: var(--font-family);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Inter: tabular-friendly, single-storey a off, slashed zero off — closest to the system UI font. */
+  font-feature-settings:
+    "cv11" 1,
+    "ss03" 1;
+}
+
+/* Khmer stacks vowels and subscript consonants above and below the line: give every text size more room. */
+:root {
+  --lh: 1;
+}
+html[lang="km"] {
+  --lh: 1.28;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+  /* Sideways swipes belong to the app (Home ⇄ Family Board), not to the browser's own back/forward gesture. */
+  overscroll-behavior-x: none;
+}
+
+/* ============================================================
+ * Motion & rhythm tokens — one small, deliberate system instead
+ * of ad-hoc durations scattered per component. Screens change on
+ * navigation (the one orchestrated moment); everything else
+ * (hover/press/expand) answers a direct touch and stays fast.
+ * ============================================================ */
+:root {
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-screen: 320ms;
+  --space-gutter: 16px;
+  /* Recharts draws its tooltip with inline styles, so it cannot use `dark:`
+   * utilities — the charts read these instead. */
+  --tooltip-bg: #ffffff;
+  --tooltip-text: #0f172a;
+}
+.dark {
+  --tooltip-bg: #1e293b;
+  --tooltip-text: #f1f5f9;
+}
+@media (min-width: 768px) {
+  :root {
+    --space-gutter: 24px;
+  }
+}
+
+/* Keyboard focus: one clearly visible ring everywhere (3:1 against the page in light and dark), only for keyboard use. */
+:root {
+  --focus-ring: #1f5fe0;
+}
+.dark {
+  --focus-ring: #8fb4ff;
+}
+:where(a[href], button, [role="button"], [role="tab"], [role="switch"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Skeleton loaders. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md, 14px);
+  background: rgb(27 23 48 / 0.07);
+  /* Holds its place at once, but shows only when loading takes a moment: a fast screen does not flash grey first. */
+  animation: skeletonShow 150ms var(--ease-standard) 150ms both;
+}
+@keyframes skeletonShow {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.dark .skeleton {
+  background: rgb(255 255 255 / 0.08);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  animation: skeletonSweep 1.4s var(--ease-standard) infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.09), transparent);
+}
+@keyframes skeletonSweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .view-enter,
+  .view-slide-from-right,
+  .view-slide-from-left,
+  .board-swipe-hint,
+  .points-float,
+  .flame {
+    animation: none !important;
+  }
+  .stagger > * {
+    animation-delay: 0s !important;
+  }
+}
+
+/* The single navigation motion: a screen enters once, on tab change —
+ * not per-card, not on scroll, not on every re-render. */
+@keyframes viewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.view-enter {
+  animation: viewEnter var(--dur-screen) var(--ease-out) both;
+}
+
+/* Home and the Family Board sit side by side: each slides in from the side it lives on. */
+@keyframes viewSlideFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes viewSlideFromLeft {
+  0% {
+    opacity: 0;
+    transform: translateX(-56px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.view-slide-from-right {
+  animation: viewSlideFromRight var(--dur-screen) var(--ease-out) both;
+}
+.view-slide-from-left {
+  animation: viewSlideFromLeft var(--dur-screen) var(--ease-out) both;
+}
+
+/* The little arrow on Home's Family Board card that says "swipe left". */
+@keyframes swipeHint {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-5px);
+  }
+}
+.board-swipe-hint {
+  animation: swipeHint 2.4s ease-in-out infinite;
+}
+
+/* A popup is open: the page behind it stays put (useScrollLock sets `top` so the scroll position is kept). */
+body.modal-open {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* ============================================================
+ * Themes (Settings → Appearance). Every themed colour is a variable; components use the tokens (bg-canvas,
+ * bg-raised, bg-fill + text-on-fill, bg-tint-*, .pop, .hero-card, .glass-panel) and never a theme's literal colour.
+ *   playful: lavender, ink outlines with a pressed-in shadow (the first reference)
+ *   calm:    sky-blue glass, soft shadows, navy actions (the dashboard reference)
+ *   mono:    white and black with periwinkle and coral (the fintech reference)
+ * ============================================================ */
+:root {
+  --canvas: 244 242 248;
+  --raised: 255 255 255;
+  --fill: var(--color-primary-soft);
+  --on-fill: 27 23 48;
+  --tint-1: 238 229 250;
+  --tint-2: 226 232 246;
+  --tint-3: 248 230 238;
+  --tint-4: 226 243 236;
+  --pop-border: 1.5px solid #1b1730;
+  --pop-shadow: 0 3px 0 0 #1b1730;
+  --pop-shadow-sm: 0 2px 0 0 #1b1730;
+  --pop-shadow-pressed: 0 1px 0 0 #1b1730;
+  --hero-bg: linear-gradient(135deg, rgb(var(--color-primary-soft)) 0%, rgb(var(--color-primary) / 0.6) 100%);
+  --hero-text: #1b1730;
+}
+.dark {
+  --canvas: 18 16 25;
+  --raised: 42 38 56;
+  --tint-1: 42 34 64;
+  --tint-2: 29 37 56;
+  --tint-3: 53 32 48;
+  --tint-4: 26 46 40;
+  --pop-border: 1.5px solid #07060c;
+  --pop-shadow: 0 3px 0 0 #07060c;
+  --pop-shadow-sm: 0 2px 0 0 #07060c;
+  --pop-shadow-pressed: 0 1px 0 0 #07060c;
+}
+
+[data-theme="calm"] {
+  --canvas: 233 240 252;
+  --raised: 255 255 255;
+  --fill: 27 37 89;
+  --on-fill: 255 255 255;
+  --tint-1: 231 236 255;
+  --tint-2: 221 236 255;
+  --tint-3: 236 232 255;
+  --tint-4: 222 244 244;
+  --pop-border: 1px solid rgba(255, 255, 255, 0.8);
+  --pop-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
+  --pop-shadow-sm: 0 3px 10px rgba(37, 99, 235, 0.14);
+  --pop-shadow-pressed: 0 2px 6px rgba(37, 99, 235, 0.12);
+  --hero-bg: linear-gradient(135deg, #8ab8ff 0%, #4f7fe8 55%, #3d5fd6 100%);
+  --hero-text: #ffffff;
+}
+.dark[data-theme="calm"] {
+  --canvas: 9 15 31;
+  --raised: 28 39 66;
+  --fill: 108 158 255;
+  --on-fill: 9 15 31;
+  --tint-1: 25 36 68;
+  --tint-2: 20 40 70;
+  --tint-3: 34 32 70;
+  --tint-4: 17 44 50;
+  --pop-border: 1px solid rgba(255, 255, 255, 0.08);
+  --pop-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  --pop-shadow-sm: 0 3px 10px rgba(0, 0, 0, 0.35);
+  --pop-shadow-pressed: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --hero-bg: linear-gradient(135deg, #2b4c9b 0%, #1f3a82 60%, #172c66 100%);
+}
+
+[data-theme="mono"] {
+  --canvas: 255 255 255;
+  --raised: 255 255 255;
+  --fill: 17 17 19;
+  --on-fill: 255 255 255;
+  --tint-1: 236 235 250;
+  --tint-2: 243 243 246;
+  --tint-3: 250 236 238;
+  --tint-4: 243 243 246;
+  --pop-border: 1px solid rgba(17, 17, 19, 0.08);
+  --pop-shadow: 0 1px 3px rgba(17, 17, 19, 0.08);
+  --pop-shadow-sm: 0 1px 2px rgba(17, 17, 19, 0.06);
+  --pop-shadow-pressed: none;
+  --hero-bg: #111113;
+  --hero-text: #ffffff;
+}
+.dark[data-theme="mono"] {
+  --canvas: 9 9 11;
+  --raised: 39 39 42;
+  --fill: 250 250 250;
+  --on-fill: 17 17 19;
+  --tint-1: 40 38 66;
+  --tint-2: 28 28 31;
+  --tint-3: 58 36 42;
+  --tint-4: 28 28 31;
+  --pop-border: 1px solid rgba(255, 255, 255, 0.08);
+  --pop-shadow: none;
+  --pop-shadow-sm: none;
+  --pop-shadow-pressed: none;
+  --hero-bg: #1c1c1f;
+}
+
+/* "Pop" controls: in Playful an ink outline with a solid shadow the control presses into; Calm and Mono swap in
+ * their own edge and shadow through the variables above. */
+.pop {
+  border: var(--pop-border);
+  box-shadow: var(--pop-shadow);
+}
+.pop:active {
+  transform: translateY(2px);
+  box-shadow: var(--pop-shadow-pressed);
+}
+.pop-sm {
+  border: var(--pop-border);
+  box-shadow: var(--pop-shadow-sm);
+}
+
+/* The big card at the top of Home. */
+.hero-card {
+  background: var(--hero-bg);
+  color: var(--hero-text);
+}
+
+/* Calm: a soft sky gradient behind everything, and frosted cards. */
+[data-theme="calm"] .bg-canvas {
+  background-image:
+    radial-gradient(120% 60% at 0% 0%, rgba(147, 186, 255, 0.55) 0%, transparent 60%),
+    radial-gradient(90% 50% at 100% 30%, rgba(196, 214, 255, 0.6) 0%, transparent 60%);
+  background-attachment: fixed;
+}
+.dark[data-theme="calm"] .bg-canvas {
+  background-image:
+    radial-gradient(120% 60% at 0% 0%, rgba(59, 100, 200, 0.35) 0%, transparent 60%),
+    radial-gradient(90% 50% at 100% 30%, rgba(40, 70, 150, 0.35) 0%, transparent 60%);
+}
+
+/* Striped progress fill (the reference dashboard's bars). */
+.bar-stripes {
+  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 4px, transparent 4px 8px);
+}
+
+/* In-app alerts (Dialog.tsx): the card pops in over a fading backdrop, like a native alert. */
+@keyframes dialogPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes dialogFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.dialog-pop {
+  animation: dialogPop 220ms var(--ease-out) both;
+}
+.dialog-backdrop {
+  animation: dialogFade 200ms ease-out both;
+}
+
+/*
+ * NOTE: these .glass-* helpers live inside `@layer components`. Tailwind guarantees the
+ * `utilities` layer always beats `components`, regardless of source order in this file.
+ * Previously `.glass-panel`'s `position: relative` (same specificity, later in the
+ * compiled stylesheet) was winning over Tailwind's own `.fixed` utility on any element
+ * using both classes together (e.g. the desktop sidebar `<aside className="fixed ...
+ * glass-panel">`), silently turning `position: fixed` into `position: relative` and
+ * dropping that element into normal document flow — this is what produced the large
+ * blank gap / "dropped down" sidebar. Keeping these rules in `@layer components` also
+ * lets any instance opt into `overflow-visible` via a plain Tailwind utility when it
+ * hosts a popover/dropdown that needs to render outside its rounded bounds (e.g. the
+ * notification panel and quick-add menu), instead of every glass surface being forced
+ * to clip its children.
+ */
+@layer components {
+  .glass,
+  .glass-panel,
+  .glass-nav,
+  .glass-modal,
+  .glass-chip {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  /* ============================================================
+   * Default "glass" material: what native apps use for cards, bars and sheets —
+   * near-opaque surfaces with a light blur, a hairline edge and a soft shadow.
+   * No sheen gradients or inner rims, so text stays crisp and every surface reads
+   * as one consistent material.
+   * ============================================================ */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(27, 23, 48, 0.05);
+    box-shadow:
+      0 1px 2px rgba(27, 23, 48, 0.03),
+      0 10px 30px rgba(76, 52, 140, 0.06);
+    backdrop-filter: saturate(1.8) blur(20px);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+  }
+  .dark .glass-panel {
+    background: rgba(30, 27, 43, 0.9);
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .glass-nav {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.1);
+    backdrop-filter: saturate(1.8) blur(24px);
+    -webkit-backdrop-filter: saturate(1.8) blur(24px);
+  }
+  .dark .glass-nav {
+    background: rgba(28, 25, 40, 0.86);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  }
+
+  .glass-modal {
+    background: rgba(255, 255, 255, 0.97);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 -8px 40px rgba(15, 23, 42, 0.16);
+    backdrop-filter: saturate(1.8) blur(24px);
+    -webkit-backdrop-filter: saturate(1.8) blur(24px);
+  }
+  .dark .glass-modal {
+    background: rgba(26, 23, 37, 0.98);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .glass-chip {
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    backdrop-filter: saturate(1.8) blur(14px);
+    -webkit-backdrop-filter: saturate(1.8) blur(14px);
+  }
+  .dark .glass-chip {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  /* Always-dark liquid glass — for hero/header surfaces that should keep
+   * a deep glassy look regardless of the light/dark theme toggle. Selector
+   * is doubled up (.glass-panel.glass-dark) so it reliably wins over the
+   * plain .glass-panel rules (e.g. from the shared <Card> component)
+   * irrespective of source order or app-style overrides below. */
+  .glass-dark,
+  .glass-panel.glass-dark {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.62) 55%, rgba(30, 41, 59, 0.5) 100%),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(148, 163, 184, 0.1) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+      0 16px 40px rgba(0, 0, 0, 0.34),
+      0 3px 14px rgba(0, 0, 0, 0.2);
+    backdrop-filter: saturate(1.8) brightness(1.05) blur(26px);
+    -webkit-backdrop-filter: saturate(1.8) brightness(1.05) blur(26px);
+  }
+
+  .glass-dark::before,
+  .glass-panel.glass-dark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(130% 70% at 18% -8%, rgba(255, 255, 255, 0.2) 0%, transparent 60%);
+    mix-blend-mode: screen;
+    opacity: 0.7;
+  }
+
+  [data-app-style="minimal"] .glass-dark,
+  [data-app-style="minimal"] .glass-panel.glass-dark {
+    background: #0f172a;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-app-style="minimal"] .glass-dark::before,
+  [data-app-style="minimal"] .glass-panel.glass-dark::before {
+    display: none;
+  }
+
+  [data-app-style="neumorphic"] .glass-dark,
+  [data-app-style="neumorphic"] .glass-panel.glass-dark {
+    background: #182234;
+    border: none;
+    box-shadow: var(--shadow-glass, 10px 10px 20px #0d1321, -10px -10px 20px #202f4b);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-app-style="neumorphic"] .glass-dark::before,
+  [data-app-style="neumorphic"] .glass-panel.glass-dark::before {
+    display: none;
+  }
+
+  /* ============================================================
+   * Minimal app style — flat, opaque surfaces, no blur/sheen.
+   * Activated by <html data-app-style="minimal">.
+   * ============================================================ */
+  [data-app-style="minimal"] .glass-panel,
+  [data-app-style="minimal"] .glass-nav,
+  [data-app-style="minimal"] .glass-modal,
+  [data-app-style="minimal"] .glass-chip {
+    background: #ffffff;
+    border: 1px solid rgb(226 232 240);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.05),
+      0 1px 3px rgba(15, 23, 42, 0.04);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* NOTE: both `dark` and `data-app-style` are set on <html> itself, so the
+   * dark override must be a compound selector on the SAME element. Written as
+   * `[data-app-style="minimal"] .dark …` it required a `.dark` descendant,
+   * never matched, and every panel stayed white in dark mode. */
+  [data-app-style="minimal"].dark .glass-panel,
+  [data-app-style="minimal"].dark .glass-nav,
+  [data-app-style="minimal"].dark .glass-modal,
+  [data-app-style="minimal"].dark .glass-chip {
+    background: #1e293b;
+    border-color: rgb(51 65 85);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  [data-app-style="minimal"] .glass-panel::before,
+  [data-app-style="minimal"] .glass-nav::before,
+  [data-app-style="minimal"] .glass-modal::before,
+  [data-app-style="minimal"] .glass-chip::before,
+  [data-app-style="minimal"] .glass-panel::after,
+  [data-app-style="minimal"] .glass-nav::after,
+  [data-app-style="minimal"] .glass-modal::after,
+  [data-app-style="minimal"] .glass-chip::after {
+    display: none;
+  }
+
+  /* ============================================================
+   * Neumorphic app style — soft extruded surfaces that match the
+   * page background, using dual-direction shadows instead of
+   * borders or blur. Activated by <html data-app-style="neumorphic">.
+   * ============================================================ */
+  [data-app-style="neumorphic"] .glass-panel,
+  [data-app-style="neumorphic"] .glass-nav,
+  [data-app-style="neumorphic"] .glass-modal,
+  [data-app-style="neumorphic"] .glass-chip {
+    background: #e9edf3;
+    border: none;
+    box-shadow: var(--shadow-glass, 10px 10px 24px #cdd3dc, -10px -10px 24px #ffffff);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-app-style="neumorphic"].dark .glass-panel,
+  [data-app-style="neumorphic"].dark .glass-nav,
+  [data-app-style="neumorphic"].dark .glass-modal,
+  [data-app-style="neumorphic"].dark .glass-chip {
+    background: #182234;
+    box-shadow: var(--shadow-glass, 10px 10px 20px #0d1321, -10px -10px 20px #202f4b);
+  }
+
+  [data-app-style="neumorphic"] .glass-panel::before,
+  [data-app-style="neumorphic"] .glass-nav::before,
+  [data-app-style="neumorphic"] .glass-modal::before,
+  [data-app-style="neumorphic"] .glass-chip::before,
+  [data-app-style="neumorphic"] .glass-panel::after,
+  [data-app-style="neumorphic"] .glass-nav::after,
+  [data-app-style="neumorphic"] .glass-modal::after,
+  [data-app-style="neumorphic"] .glass-chip::after {
+    display: none;
+  }
+
+  [data-app-style="neumorphic"] body {
+    background: #e9edf3;
+  }
+
+  [data-app-style="neumorphic"].dark body {
+    background: #182234;
+  }
+
+  .surface-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: 640px;
+  }
+
+  .surface-contained {
+    contain: layout paint style;
+  }
+
+  .gpu-transform {
+    will-change: transform, opacity;
+    transform: translateZ(0);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel,
+    .glass-nav,
+    .glass-modal,
+    .glass-chip,
+    .glass {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .dark .glass-panel,
+    .dark .glass-nav,
+    .dark .glass-modal,
+    .dark .glass-chip,
+    .dark .glass {
+      background: rgba(15, 23, 42, 0.92);
+    }
+  }
+}
+
+/* Loading Spinner */
+#loading-spinner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 4px solid rgba(193, 80, 46, 0.12);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border-left-color: #c1502e;
+  animation: spin 1s linear infinite;
+  z-index: 9999;
+}
+@keyframes spin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+/* ============================================================
+ * "Kroma" identity motifs — structural devices drawn from Khmer
+ * material culture, used sparingly (see frontend design notes).
+ * ============================================================ */
+@layer components {
+  /* Hairline separator between list rows (inset like a native list). */
+  .manuscript-divider {
+    height: 1px;
+    background: rgba(15, 23, 42, 0.07);
+  }
+  .dark .manuscript-divider {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Headings use the same UI family as everything else (a heavier weight, tighter tracking), as native apps do. */
+  .font-display,
+  .font-display-auto {
+    font-family: var(--font-family);
+    letter-spacing: -0.02em;
+  }
+
+  /* Large title: one per screen, at the top of the content. The bar above it shows the same title once it
+   * scrolls away (see PageBar). */
+  .page-hero {
+    padding: 4px 0 16px;
+  }
+  .page-hero__title {
+    font-size: 1.875rem;
+    line-height: calc(2.25rem * var(--lh, 1));
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    margin: 0;
+  }
+  .page-hero__subtitle {
+    font-size: 0.9375rem;
+    line-height: calc(1.3125rem * var(--lh, 1));
+    color: rgb(82 96 116);
+    margin: 2px 0 0;
+    max-width: 60ch;
+  }
+  .dark .page-hero__subtitle {
+    color: rgb(148 163 184);
+  }
+}
+
+/* Theme surfaces. Written after the app-style rules so a theme's cards, bars and sheets win over them. */
+html[data-theme="calm"] .glass-panel,
+html[data-theme="calm"] .glass-nav {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.08);
+  backdrop-filter: saturate(1.6) blur(24px);
+  -webkit-backdrop-filter: saturate(1.6) blur(24px);
+}
+html.dark[data-theme="calm"] .glass-panel,
+html.dark[data-theme="calm"] .glass-nav {
+  background: rgba(24, 34, 60, 0.66);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="calm"] .glass-modal {
+  background: rgba(246, 249, 255, 0.97);
+}
+html.dark[data-theme="calm"] .glass-modal {
+  background: rgba(16, 24, 44, 0.98);
+}
+
+html[data-theme="mono"] .glass-panel {
+  background: #f4f4f6;
+  border: 1px solid transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-theme="mono"] .glass-nav {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(17, 17, 19, 0.06);
+  box-shadow: 0 10px 30px rgba(17, 17, 19, 0.1);
+}
+html.dark[data-theme="mono"] .glass-panel {
+  background: #18181b;
+  border-color: rgba(255, 255, 255, 0.05);
+}
+html.dark[data-theme="mono"] .glass-nav {
+  background: rgba(24, 24, 27, 0.94);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+html[data-theme="mono"] .glass-modal {
+  background: #ffffff;
+}
+html.dark[data-theme="mono"] .glass-modal {
+  background: #141416;
+}
+
+/* ---------- Family Board motion ---------- */
+
+/* "+5 pts" rising out of the button that was tapped. */
+@keyframes pointsFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -76px) scale(1);
+  }
+}
+.points-float {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  padding: 3px 12px;
+  border-radius: 9999px;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: pointsFloat 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* A selected tab springs into place. */
+@keyframes navPop {
+  0% {
+    transform: scale(0.72);
+  }
+  55% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.nav-pop {
+  animation: navPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* A streak flame that never quite stays still. */
+@keyframes flame {
+  0%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+  }
+  50% {
+    transform: scale(1.14) rotate(4deg);
+  }
+}
+.flame {
+  transform-origin: 50% 90%;
+  animation: flame 1.3s ease-in-out infinite;
+}
+
+/* Something just became official: it lands with a little overshoot, like a stamp. */
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-14deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.9) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.stamp {
+  animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* A soft light that sweeps across a hero card once when it shows. */
+@keyframes sheen {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+.sheen {
+  position: relative;
+  overflow: hidden;
+}
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: sheen 1.5s 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheen::after {
+    display: none;
+  }
+}
+
+/* Children of a .stagger list arrive one after another instead of all at once. */
+.stagger > * {
+  animation: viewEnter var(--dur-screen) var(--ease-out) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stagger > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.stagger > *:nth-child(6) {
+  animation-delay: 300ms;
+}
+.stagger > *:nth-child(n + 7) {
+  animation-delay: 360ms;
+}
+
+/* Confetti: out in a burst, tumbling, then pulled down by gravity while it fades. */
+@keyframes confettiBurst {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(0.4);
+    opacity: 1;
+  }
+  18% {
+    transform: translate(calc(var(--tx) * 0.7), calc(var(--ty) * 0.7)) rotate(calc(var(--rot) * 0.3)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), calc(var(--ty) + 42vh)) rotate(var(--rot)) scale(0.85);
+    opacity: 0;
+  }
+}
+.confetti-piece {
+  animation: confettiBurst 2s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/*
+ * Liquid Glass (@zakisheriff/liquid-glass). The package's tokens follow the app's own accent and font, and light or dark comes from
+ * <body data-theme> (set in App.tsx), because <html data-theme> already names the look (playful, calm, mono).
+ */
+html,
+body {
+  --lg-accent: rgb(var(--color-primary));
+  --lg-ring: rgb(var(--color-primary) / 0.6);
+  --lg-font: var(--font-family);
+}
+
+/* What the glass bends: soft colour behind everything, fixed in place so it does not repaint while scrolling. */
+.liquid-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(52% 38% at 6% 4%, rgb(var(--color-primary) / 0.34), transparent 70%),
+    radial-gradient(46% 34% at 100% 14%, rgb(var(--tint-2) / 0.95), transparent 72%),
+    radial-gradient(60% 40% at 0% 62%, rgb(var(--tint-3) / 0.9), transparent 72%),
+    radial-gradient(54% 40% at 100% 92%, rgb(var(--color-primary) / 0.22), transparent 72%),
+    radial-gradient(40% 30% at 52% 100%, rgb(var(--tint-4) / 0.9), transparent 72%);
+}
+.dark .liquid-backdrop {
+  background:
+    radial-gradient(52% 38% at 6% 4%, rgb(var(--color-primary) / 0.3), transparent 70%),
+    radial-gradient(46% 34% at 100% 14%, rgb(var(--tint-2) / 0.9), transparent 72%),
+    radial-gradient(60% 40% at 0% 62%, rgb(var(--tint-3) / 0.85), transparent 72%),
+    radial-gradient(54% 40% at 100% 92%, rgb(var(--color-primary) / 0.2), transparent 72%),
+    radial-gradient(40% 30% at 52% 100%, rgb(var(--tint-4) / 0.9), transparent 72%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-backdrop {
+    display: none;
+  }
+}
+
+/* A glass button inside a scrolling screen must not stop the page from scrolling when a finger starts on it. */
+.lg-button {
+  touch-action: manipulation;
+}
+
+/*
+ * Cards and sheets in Liquid Glass. They are more opaque than the package's own panel so text on them keeps its contrast over the
+ * coloured backdrop: slate-500 secondary text stays at 4.5:1 or more on a card (0.9 white) even where the backdrop is at its
+ * strongest accent; the dark surfaces are well above that at 0.8.
+ */
+.lg-glass.lg-card.liquid-card,
+.lg-glass.lg-card.liquid-sheet {
+  --lg-glass-fill: rgb(255 255 255 / 0.9);
+  --lg-glass-blur: 16px;
+}
+.dark .lg-glass.lg-card.liquid-card,
+.dark .lg-glass.lg-card.liquid-sheet {
+  --lg-glass-fill: rgb(28 26 40 / 0.8);
+}
+.lg-glass.lg-card.liquid-sheet {
+  --lg-glass-fill: rgb(255 255 255 / 0.94);
+  --lg-glass-blur: 24px;
+}
+.dark .lg-glass.lg-card.liquid-sheet {
+  --lg-glass-fill: rgb(24 22 35 / 0.94);
+}
+/* A clickable card keeps its transparent cover button above the card's text and under its own buttons (see CLICKABLE_CARD). */
+.liquid-card > :not(.lg-mirror):not([data-cover]) {
+  z-index: auto;
+}
+.liquid-card > [data-cover] {
+  position: absolute;
+  z-index: 1;
+}
+
+/*
+ * The same material without refraction, for cards on a phone that cannot afford it (and the desktop sidebar): translucent, blurred,
+ * with a lit edge, taken from the package's own tokens.
+ */
+[data-liquid="on"] .glass-panel:not(.glass-dark),
+[data-liquid="on"] .glass-nav {
+  background: rgb(255 255 255 / 0.9);
+  border-color: rgb(255 255 255 / 0.6);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    var(--lg-shadow);
+  backdrop-filter: blur(var(--lg-panel-blur)) saturate(var(--lg-saturate));
+  -webkit-backdrop-filter: blur(var(--lg-panel-blur)) saturate(var(--lg-saturate));
+}
+[data-liquid="on"].dark .glass-panel:not(.glass-dark),
+[data-liquid="on"].dark .glass-nav {
+  background: rgb(28 26 40 / 0.78);
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    var(--lg-shadow);
+}
+
+/*
+ * The tab bar's own colour carries on below its bottom edge. An iPhone app on the home screen sometimes lays a bar fixed to the
+ * bottom a little above the true bottom of the screen (after the keyboard or a sheet, or on some iOS versions from the start), which
+ * left a strip of the page showing under it. Off the screen when the bar sits where it should; it fills that strip when it does not.
+ */
+.nav-bleed::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 160px;
+  background-color: inherit;
+  pointer-events: none;
+}
+
+/* Taps are taps: no double-tap zoom on controls, so a quick second tap is never swallowed and there is no tap delay. */
+a,
+button,
+input,
+select,
+textarea,
+label,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/* The browser's own parts (scrollbars, date and time pickers, autofill) follow the app's light or dark look. */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
