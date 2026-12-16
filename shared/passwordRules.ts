@@ -12,7 +12,7 @@ const COMMON = [
   '111111111111',
   'password1234',
   'password12345',
-  'passwordpassword',
+  'passwordpassword', // gitleaks:allow (a weak password the app refuses, not a secret)
   'qwertyuiop12',
   'qwertyuiopasdf',
   'iloveyou1234',
