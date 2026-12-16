@@ -27,7 +27,7 @@ A family app for health, growth, money and plans, in English and Khmer. It insta
   </tr>
 </table>
 
-More in [`docs/screenshots`](docs/screenshots): chores, documents, planning and Explore. The family in them is made up. To take them again, run `npm run dev`, then `npm run screenshots` in a second terminal. The script fills the in-memory database with the demo family and photographs each screen at phone size. It needs Playwright's Chromium (`npx playwright install chromium`).
+More in [`docs/screenshots`](docs/screenshots): chores, documents, planning and Explore. The family in them is made up. To take them again, run `npm run dev`, then `npm run screenshots` in a second terminal. The script fills the in-memory database with the demo family and photographs each screen at phone size. It needs Playwright's Chromium: run `npx playwright install chromium` once.
 
 ## Features
 

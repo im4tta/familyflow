@@ -16,7 +16,6 @@
     "@fontsource-variable/inter",
     "@fontsource-variable/kantumruy-pro",
     "@fontsource-variable/newsreader",
-    "@fontsource-variable/quicksand",
-    "playwright"
+    "@fontsource-variable/quicksand"
   ]
 }

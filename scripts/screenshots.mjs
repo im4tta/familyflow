@@ -8,15 +8,13 @@
  * Point it at another address with BASE_URL. It signs in as the dev server's demo account (demo / demo-password), so it does not run
  * against a real deployment. Records have fixed ids: running it again saves the same records again instead of adding more.
  * Name screens to take only those: `npm run screenshots -- home finance`.
- * It needs Playwright with Chromium (`npx playwright install chromium` once, if it is not on the machine).
+ * It needs Playwright's Chromium: `npx playwright install chromium` once. To use a Chrome or Chromium already on the machine instead,
+ * give its path in CHROMIUM_PATH.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+import { chromium } from 'playwright';
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'screenshots');
@@ -581,7 +579,7 @@ const asWebp = async (page, png) => {
 const main = async () => {
   await seed();
   await mkdir(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const only = process.argv.slice(2);
   try {
     for (const shot of SHOTS) {
