@@ -4,6 +4,31 @@ A family app for health, growth, money and plans, in English and Khmer. It insta
 
 > **Status:** this repository is the starting point for the public, hosted version. It is a single-family app today; multi-family hosting with Google sign-in is the next milestone (see _Roadmap_).
 
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home.webp" alt="Home: today's medicine, spending this month and the children" width="220"></td>
+    <td><img src="docs/screenshots/health.webp" alt="Health: upcoming visits and the vaccine history" width="220"></td>
+    <td><img src="docs/screenshots/finance.webp" alt="Finance: spending this month, utilities and budget" width="220"></td>
+    <td><img src="docs/screenshots/board.webp" alt="Family Board: points, streaks and the family goal" width="220"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/calendar.webp" alt="Calendar for the month with today's events" width="220"></td>
+    <td><img src="docs/screenshots/development.webp" alt="Development: milestones and growth for a child" width="220"></td>
+    <td><img src="docs/screenshots/loans.webp" alt="Loans: the car loan, what is still owed and the next payment" width="220"></td>
+    <td><img src="docs/screenshots/shopping.webp" alt="Shopping list and home supplies" width="220"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/home-khmer.webp" alt="Home in Khmer" width="220"></td>
+    <td><img src="docs/screenshots/health-khmer.webp" alt="Health in Khmer" width="220"></td>
+    <td><img src="docs/screenshots/home-dark.webp" alt="Home in the dark theme" width="220"></td>
+    <td><img src="docs/screenshots/finance-dark.webp" alt="Finance in the dark theme" width="220"></td>
+  </tr>
+</table>
+
+More in [`docs/screenshots`](docs/screenshots): chores, documents, planning and Explore. The family in them is made up. To take them again, run `npm run dev`, then `npm run screenshots` in a second terminal. The script fills the in-memory database with the demo family and photographs each screen at phone size. It needs Playwright's Chromium (`npx playwright install chromium`).
+
 ## Features
 
 - **Health:** medical cards, vaccines (with the schedule), illnesses with temperature and dose logs, medicine plans, growth and milestones for children; vitals (blood pressure, pulse, weight/BMI, waist) and lab results (with photo scan) for adults; a glucose log book.
@@ -34,6 +59,7 @@ Without `DATABASE_URL` the API uses a throwaway in-memory Postgres (PGlite); sig
 | `npm test`                            | unit, API, migration and translation tests (real Postgres engine in memory) |
 | `npm run typecheck` / `lint` / `knip` | TypeScript, Biome, unused code                                              |
 | `npm run keys`                        | generate secrets and VAPID keys                                             |
+| `npm run screenshots`                 | demo family + screenshots into `docs/screenshots` (with `npm run dev` on)   |
 
 `.npmrc` sets `legacy-peer-deps=true`, which avoids an npm resolver crash with this dependency set.
 
@@ -75,7 +101,7 @@ shared/        types, validation (zod) and pure logic shared by the app, the API
 src/           React app: shell and router, views, components, services, service worker
 tests/         API, logic and database-upgrade tests
 docs/          architecture notes
-scripts/       key generator, in-memory database for local dev
+scripts/       key generator, in-memory database for local dev, screenshot script
 ```
 
 ## Roadmap
