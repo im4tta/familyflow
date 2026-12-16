@@ -3,12 +3,16 @@ import { LiquidGlassFilter } from '@zakisheriff/liquid-glass';
 import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { installKhmerDates } from './khmerDates';
 import { sayIfUpdated, watchForUpdates } from './services/appUpdate';
 import './fonts.css';
 // The package's styles come first so the app's own (Tailwind utilities such as mt-3 on a Button) win where both set the same thing:
 // the package sets margin: 0 on its buttons, which was cancelling every margin a screen gave one.
 import '@zakisheriff/liquid-glass/styles.css';
 import './index.css';
+
+// Chrome has no Khmer date data ("2026 M12 27" instead of "27 ធ្នូ 2026"): put it in before anything is shown.
+installKhmerDates();
 
 const queryClient = new QueryClient({
   defaultOptions: {
