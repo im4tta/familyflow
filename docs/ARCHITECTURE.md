@@ -141,7 +141,16 @@ Telegram opens  https://app/#tgWebAppData=<signed launch data>
 
 ## Jobs
 
-One idempotent job (`/api/cron/tick`) makes the day's task runs, sends reminders, follow-ups and snoozed tasks back, and remembers what it did. The daily job (`/api/cron/reminders`) sends the morning digest, bills and renewals, and tidies old rows. Vercel's free plan can only run a job once a day, so there the whole day's tasks go out together at the daily run and a snooze returns the next morning (the bot says so). Calling the tick job every few minutes (an outside timer, or Vercel Pro) gives each task its own time.
+One idempotent job (`/api/cron/tick`) makes the day's task runs, sends reminders, follow-ups and snoozed tasks back, and remembers what it did. The daily job (`/api/cron/reminders`) sends the morning digest, bills and renewals, tidies old rows and deletes stored files no row points at. Vercel's free plan can only run a job once a day, so there the whole day's tasks go out together at the daily run and a snooze returns the next morning (the bot says so). Calling the tick job every few minutes gives each task its own time: `functions/tick.ts` is a Neon Function that a schedule trigger in `neon.ts` runs every five minutes (it needs `APP_URL` and `CRON_SECRET`); Vercel Pro or any outside timer works too.
+
+## Neon services
+
+All optional, declared in `neon.ts`, configured by environment variables (README → Neon):
+
+- **Neon Auth** (`api/_lib/neonAuth.ts`, `src/services/neonAuth.ts`): the browser signs in to Neon Auth, takes its 15-minute EdDSA JWT and posts it to `/api/auth/neon`; the server checks it against the branch's JWKS, issuer and audience and signs in the account that login was linked to. Linking happens only while signed in (Settings → Account security), because Neon Auth does not verify emails by default.
+- **AI Gateway** (`api/_lib/neonAi.ts`): OpenAI-style chat completions with tool calls, so the assistant, the photo reader and the prescription reader work with any model in the branch's catalog. A Claude or Gemini key, when set, is used instead.
+- **Object Storage** (`api/_lib/fileStore.ts`): file bytes in the private `uploads` bucket, `neon-storage:<key>` in `attachments.data`. Old data: URLs keep working; backups and restores read and write both.
+- **Realtime** (`api/_lib/live.ts`, `src/hooks/useLiveBoard.ts`): a sealed live query of `family_board (id, updated_at)`. A change makes the open board fetch `/api/board` again, so permissions stay in one place.
 
 ## Languages
 

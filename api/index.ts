@@ -14,12 +14,14 @@ import { deleteContact, deleteLocation, deleteShare, getHousehold, getSharedPlac
 import { assertSameOrigin, HttpError, sendJson, withoutNul } from './_lib/http.js';
 import { getIllnessPdf, postIllnessPdfToTelegram } from './_lib/illnessPdf.js';
 import { postLabScan } from './_lib/labScan.js';
+import { postLiveBoard } from './_lib/live.js';
 import { deleteLoan, deleteLoanPayment, getLoans, putLoan, putLoanPayment } from './_lib/loans.js';
 import { getMedicineInfo, postMedicineParse } from './_lib/medicine.js';
 import { deleteMember, getMembers, postInvite, postMember, putMember } from './_lib/members.js';
 import { deleteMemory, getMemories, putMemory } from './_lib/memories.js';
 import { copyFromOld, copyStatus } from './_lib/migrate.js';
 import { getMonthlyPdf } from './_lib/monthlyPdf.js';
+import { getNeonAuthConfig, getNeonAuthLink, linkNeonAuth, neonAuthLogin, unlinkNeonAuth } from './_lib/neonAuth.js';
 import { authenticationOptions, deletePasskey, listPasskeys, registrationOptions, verifyAuthentication, verifyRegistration } from './_lib/passkeys.js';
 import { deletePocketEntry, getPocket, postPocketDecision, postPocketEntry, postPocketRequest, putPocketPlan } from './_lib/pocket.js';
 import { deletePayment, deletePolicy, deletePolicyAttachment, getPolicies, postPolicyAttachment, putPayment, putPolicy } from './_lib/policies.js';
@@ -96,6 +98,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await startTelegramSignIn(db, req, res);
       case route === 'POST /auth/telegram/poll':
         return await pollTelegramSignIn(db, req, res);
+      case route === 'GET /auth/neon/config':
+        return getNeonAuthConfig(db, req, res);
+      case route === 'POST /auth/neon':
+        return await neonAuthLogin(db, req, res);
+      case route === 'GET /auth/neon/link':
+        return await getNeonAuthLink(db, req, res);
+      case route === 'POST /auth/neon/link':
+        return await linkNeonAuth(db, req, res);
+      case route === 'DELETE /auth/neon/link':
+        return await unlinkNeonAuth(db, req, res);
       case route === 'GET /members':
         return await getMembers(db, req, res);
       case route === 'POST /members':
@@ -142,6 +154,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await postMergeExpenses(db, req, res);
       case route === 'GET /board/summary':
         return await getBoardSummary(db, req, res);
+      case route === 'POST /live/board':
+        return await postLiveBoard(db, req, res);
       case route === 'GET /board':
         return await getBoard(db, req, res);
       case route === 'PUT /board':

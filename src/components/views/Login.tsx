@@ -1,8 +1,9 @@
 import type { TranslateFn, User } from '@shared/types';
-import { ExternalLink, Fingerprint, Loader2, Lock, Send, User as UserIcon } from 'lucide-react';
+import { ExternalLink, Fingerprint, Loader2, Lock, Mail, Send, User as UserIcon } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, loginWithPassword, pollTelegramSignIn, startTelegramSignIn } from '../../services/api';
+import { ApiError, loginWithNeonAuth, loginWithPassword, pollTelegramSignIn, startTelegramSignIn } from '../../services/api';
+import { NeonAuthError, neonAuthAvailable, neonAuthToken } from '../../services/neonAuth';
 import { isPasskeySupported, signInWithPasskey } from '../../services/passkey';
 import { inMiniApp, openInBrowser } from '../../services/tma';
 import { AppIcon, Button, Input, Segmented } from '../UI';
@@ -21,6 +22,16 @@ export const LoginView: React.FC<Props> = ({ onLogin, t, currentLang, onLanguage
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<'password' | 'passkey' | 'telegram' | null>(null);
+  // Email sign-in (Neon Auth) is offered only when the server has it set up.
+  const [emailOffered, setEmailOffered] = useState(false);
+  const [byEmail, setByEmail] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void neonAuthAvailable().then((ok) => live && setEmailOffered(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
   // Signing in with Telegram: the link to the bot, while this screen waits for Yes to be tapped there.
   const [tg, setTg] = useState<{ url: string; secret: string } | null>(null);
   const stopped = useRef(false);
@@ -36,19 +47,25 @@ export const LoginView: React.FC<Props> = ({ onLogin, t, currentLang, onLanguage
     setBusy('password');
     setError('');
     try {
-      const { user } = await loginWithPassword(username.trim(), password);
+      const { user } = byEmail ? await loginWithNeonAuth(await neonAuthToken(username.trim(), password)) : await loginWithPassword(username.trim(), password);
       onLogin(user, 'password');
     } catch (err) {
       setError(
-        err instanceof ApiError
+        err instanceof NeonAuthError
           ? err.status === 429
             ? t('tooManyAttempts')
-            : err.status === 0
-              ? t('networkError')
-              : err.status === 401
-                ? t('loginFailed')
-                : err.message
-          : t('networkError'),
+            : t('emailLoginFailed')
+          : err instanceof ApiError && err.code === 'neon_auth_not_linked'
+            ? t('emailNotLinked')
+            : err instanceof ApiError
+              ? err.status === 429
+                ? t('tooManyAttempts')
+                : err.status === 0
+                  ? t('networkError')
+                  : err.status === 401
+                    ? t('loginFailed')
+                    : err.message
+              : t('networkError'),
       );
       setBusy(null);
     }
@@ -196,11 +213,12 @@ export const LoginView: React.FC<Props> = ({ onLogin, t, currentLang, onLanguage
 
           <form onSubmit={submit} className="space-y-3">
             <Input
-              label={t('username')}
-              icon={<UserIcon size={18} />}
+              label={byEmail ? t('email') : t('username')}
+              icon={byEmail ? <Mail size={18} /> : <UserIcon size={18} />}
+              type={byEmail ? 'email' : 'text'}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
+              autoComplete={byEmail ? 'email' : 'username'}
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
@@ -230,6 +248,20 @@ export const LoginView: React.FC<Props> = ({ onLogin, t, currentLang, onLanguage
             >
               {busy === 'password' ? t('verifying') : t('login')}
             </Button>
+            {emailOffered && (
+              <button
+                type="button"
+                className="w-full min-h-[44px] text-footnote font-semibold text-primary"
+                disabled={busy !== null}
+                onClick={() => {
+                  setByEmail((v) => !v);
+                  setUsername('');
+                  setError('');
+                }}
+              >
+                {byEmail ? t('usernameSignIn') : t('emailSignIn')}
+              </button>
+            )}
           </form>
         </div>
 

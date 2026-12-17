@@ -9,6 +9,7 @@ import { seedUsers, verifyReauth } from './auth.js';
 import { checkBudget } from './budget.js';
 import { runChoreTick } from './choreTick.js';
 import { type Db, databaseRegion } from './db.js';
+import { sweepStoredFiles } from './fileStore.js';
 import { pruneShares } from './household.js';
 import { clientIp, fileHeaders, HttpError, type Req, type Res, safeEqual, sendJson, sendJsonRevalidated } from './http.js';
 import { remindMedicine } from './medicineReminders.js';
@@ -214,5 +215,10 @@ export const cronReminders = async (db: Db, req: Req, res: Res) => {
   await pruneTelegramLog(db);
   await pruneAttempts(db);
   await pruneShares(db);
-  sendJson(res, 200, result);
+  // Files in Neon Object Storage whose rows were deleted since yesterday (a failure here must not stop the reminders).
+  const filesSwept = await sweepStoredFiles(db).catch((e: unknown) => {
+    console.error('sweep stored files', e);
+    return 0;
+  });
+  sendJson(res, 200, { ...result, filesSwept });
 };

@@ -19,6 +19,6 @@
     "noEmit": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "api", "shared", "tests", "vite.config.ts", "vitest.config.ts"],
+  "include": ["src", "api", "shared", "tests", "functions", "neon.ts", "vite.config.ts", "vitest.config.ts"],
   "exclude": ["src/sw.ts"]
 }

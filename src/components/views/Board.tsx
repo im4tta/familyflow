@@ -5,6 +5,7 @@ import { BookOpen, Gift, LayoutDashboard, Medal, Settings2, ShieldCheck, Users }
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBoard, useBoardAction } from '../../hooks/useBoard';
+import { useLiveBoard } from '../../hooks/useLiveBoard';
 import { isUrgent, policyViews, usePolicies } from '../../hooks/usePolicies';
 import { navigate, useRoute } from '../../router';
 import { BoardHome } from '../board/BoardHome';
@@ -52,6 +53,7 @@ interface Props {
  */
 export const BoardView: React.FC<Props> = ({ caregivers, user, t, lang, accounts, onNavigate }) => {
   const query = useBoard();
+  useLiveBoard();
   const { data: policies } = usePolicies();
   const action = useBoardAction(t, user.name);
   const kids = useMemo(() => boardChildren(caregivers), [caregivers]);

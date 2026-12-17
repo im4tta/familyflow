@@ -29,6 +29,7 @@ import type { Db } from './db.js';
 import { AssistantError, BLOCKED, geminiSession } from './gemini.js';
 import { HttpError, type Req, type Res, sendJson } from './http.js';
 import { upsert } from './models.js';
+import { imagePart, neonStructured } from './neonAi.js';
 import { throttle } from './rateLimit.js';
 import { requireParent } from './session.js';
 
@@ -312,6 +313,14 @@ const withClaude = async ({ text, images }: ReadInput): Promise<unknown> => {
   return call.input;
 };
 
+const withNeon = ({ text, images }: ReadInput): Promise<unknown> =>
+  neonStructured(
+    INSTRUCTIONS,
+    [...images.map((i) => imagePart(i.mediaType, i.data)), { type: 'text', text: text?.trim() || 'Read this prescription.' }],
+    'report_prescription',
+    SCHEMA,
+  );
+
 const MAX_IMAGE_BYTES = 4_000_000;
 const bodySchema = z
   .object({
@@ -350,13 +359,15 @@ export const readPrescription = async (db: Db, input: ReadInput, now = new Date(
     const provider = assistantProvider();
     if (!provider) throw new HttpError(503, 'Reading a photo or words needs GEMINI_API_KEY (free) or ANTHROPIC_API_KEY on the server', 'no_ai');
     try {
-      draft = draftFromAi(provider === 'claude' ? await withClaude(input) : await withGemini(input), today);
+      draft = draftFromAi(await (provider === 'claude' ? withClaude : provider === 'neon' ? withNeon : withGemini)(input), today);
     } catch (e) {
       if (e instanceof AssistantError && e.message === 'busy') throw new HttpError(429, 'The AI is busy right now. Try again in a minute.', 'busy');
       if (e instanceof AssistantError && e.message === 'unavailable')
         throw new HttpError(
           503,
-          'Google no longer has the AI model this app asks for. Remove GEMINI_MODEL in Vercel (or set gemini-flash-latest) and redeploy.',
+          provider === 'neon'
+            ? `The Neon AI Gateway has no model to answer with${e.detail ? ` (${e.detail})` : ''}`
+            : 'Google no longer has the AI model this app asks for. Remove GEMINI_MODEL in Vercel (or set gemini-flash-latest) and redeploy.',
           'ai_unavailable',
         );
       if (e instanceof AssistantError && e.message === 'refused') throw new HttpError(422, 'The AI would not read this', 'refused');

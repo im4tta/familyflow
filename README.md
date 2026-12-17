@@ -42,6 +42,7 @@ More in [`docs/screenshots`](docs/screenshots): chores, documents, planning and 
 - **Browser:** React 19 + Vite + Tailwind, routed by URL. It never talks to the database.
 - **Server:** one Vercel serverless function, `api/index.ts` (every `/api/...` path is rewritten to it in `vercel.json`), in front of Postgres (Neon). It handles sign-in, every read and write, photos, push and passkeys.
 - **Daily job:** Vercel Cron calls `/api/cron/reminders` each morning to create the day's reminders and log recurring subscription expenses.
+- **Neon services** (optional, declared in `neon.ts`): Neon Auth for email sign-in, the AI Gateway, Object Storage for photos and PDFs, Realtime for the family board, and a Neon Function that runs `/api/cron/tick` every five minutes. See [Neon](#neon).
 
 ## Local development
 
@@ -78,11 +79,33 @@ Without `DATABASE_URL` the API uses a throwaway in-memory Postgres (PGlite); sig
    | `CRON_SECRET`                                            | for reminders | Vercel sends it to the cron route automatically                                                              |
    | `TELEGRAM_BOT_TOKEN`                                     | for the bot   | from @BotFather                                                                                              |
    | `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`                  | for AI        | free-text entries, photo scans, the assistant. If both are set, Claude is used                               |
+   | Neon services                                            | optional      | see [Neon](#neon)                                                                                            |
 
 4. Import the repository into Vercel (framework: Vite). `vercel.json` sets the API function, the cron schedule, SPA routing and security headers.
 5. Sign in, add a passkey in **Settings**, and turn on notifications on each phone. On iPhone, web push works only after **Share → Add to Home Screen**.
 
 Keep the function and the database in the same region (for Cambodia, Singapore): the app makes several database calls per request.
+
+## Neon
+
+The database is Neon Postgres, reached over HTTPS with `@neondatabase/serverless` (the right driver for a serverless function that opens no long-lived connections). `neon.ts` declares the other Neon services the app can use; each is optional and the app works without it.
+
+```bash
+npm i -g neon
+neon link                      # once: this folder → the Neon project and branch (writes .neon, gitignored)
+neon deploy --env .env.local   # applies neon.ts and writes the services' variables into .env.local
+```
+
+| Service        | What it does in FamilyFlow                                                                                                                                                                                                                     | Variables (from `neon env pull`)                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Postgres       | all data                                                                                                                                                                                                                                       | `DATABASE_URL`                                                                    |
+| Neon Auth      | **Sign in with email** on the sign-in screen. Someone links an email login to their account in Settings → Account security; it is never matched to an account by email alone. The app keeps its own session, passwords, passkeys and Telegram. | `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`                                        |
+| AI Gateway     | the assistant, photo and prescription reading, when neither `ANTHROPIC_API_KEY` nor `GEMINI_API_KEY` is set. `NEON_AI_MODEL` picks a model; the account needs AI Gateway credits (Neon Console → Billing).                                     | `NEON_AI_GATEWAY_TOKEN`, `NEON_AI_GATEWAY_BASE_URL`                               |
+| Object Storage | new photos and PDFs go to the private `uploads` bucket; the database row keeps a pointer. Older files stay in the database and keep working. The daily job deletes files no row points at.                                                     | `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` |
+| Realtime       | the family board updates at once when the other parent changes it (a live query of when the board last changed; the 30-second refresh stays as a fallback)                                                                                     | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`                                       |
+| Functions      | `functions/tick.ts`, run every five minutes by a schedule trigger: it calls `APP_URL/api/cron/tick` with `CRON_SECRET`, so tasks and medicine reminders go out on time on Vercel's free plan                                                   | `APP_URL` and `CRON_SECRET` in the env file, then `neon deploy --env .env.local`  |
+
+**On Vercel**, add the same variables to the project. Vercel reserves the `AWS_*` names, so give the storage values as `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` and `STORAGE_REGION` instead. Add the production address as a trusted domain for Neon Auth (`neon neon-auth domain add https://your-app.example`); localhost is allowed already. The Content-Security-Policy in `vercel.json` allows the branch's Neon Auth and Realtime hosts in the Singapore region (`c-5.ap-southeast-1`); change it if the project lives elsewhere.
 
 ## Security
 

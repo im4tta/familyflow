@@ -4,6 +4,7 @@ import { anthropic, assistantProvider, CLAUDE_MODEL } from './aiProvider.js';
 import type { Db } from './db.js';
 import { AssistantError, BLOCKED, geminiSession } from './gemini.js';
 import { HttpError, type Req } from './http.js';
+import { imagePart, neonStructured } from './neonAi.js';
 import { throttle } from './rateLimit.js';
 import { requireUser } from './session.js';
 
@@ -83,6 +84,14 @@ const withClaude = async (image: ScanImage, r: Reader): Promise<unknown> => {
 export const readPhoto = async (image: ScanImage, reader: Reader): Promise<unknown> => {
   const provider = assistantProvider();
   if (!provider) throw new Error('No AI provider is configured');
+  if (provider === 'neon')
+    return await neonStructured(
+      reader.instructions,
+      [imagePart(image.mediaType, image.data), { type: 'text', text: 'Read this photo.' }],
+      reader.tool,
+      reader.schema,
+      4000,
+    );
   return provider === 'claude' ? await withClaude(image, reader) : await withGemini(image, reader);
 };
 
@@ -109,7 +118,9 @@ export const scanError = (e: unknown): HttpError => {
   if (e instanceof AssistantError && e.message === 'unavailable')
     return new HttpError(
       503,
-      `Google no longer has the AI model this app asks for. Remove GEMINI_MODEL in Vercel (or set gemini-flash-latest) and redeploy.${e.detail ? ` (${e.detail})` : ''}`,
+      assistantProvider() === 'neon'
+        ? `The Neon AI Gateway has no model to answer with${e.detail ? ` (${e.detail})` : ''}`
+        : `Google no longer has the AI model this app asks for. Remove GEMINI_MODEL in Vercel (or set gemini-flash-latest) and redeploy.${e.detail ? ` (${e.detail})` : ''}`,
       'ai_unavailable',
     );
   if (e instanceof AssistantError && e.message === 'refused') return new HttpError(422, 'The AI would not read this photo', 'refused');

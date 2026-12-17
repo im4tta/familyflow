@@ -288,7 +288,7 @@ export interface BankStatement {
 /** What a quick test of the AI behind the Telegram bot and the photo reader found (Settings → Telegram). */
 export interface AiCheck {
   ok: boolean;
-  provider: 'claude' | 'gemini' | null;
+  provider: 'claude' | 'gemini' | 'neon' | null;
   /** The model that answered. */
   model?: string;
   ms?: number;

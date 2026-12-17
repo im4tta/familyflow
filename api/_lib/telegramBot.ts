@@ -297,7 +297,7 @@ const handleMessage = async (db: Db, updateId: number, msg: Message) => {
     const audio: { mediaType: string; data: string }[] = [];
     const voice = msg.voice;
     if (voice) {
-      if (assistantProvider() === 'claude') return await reply(t.voiceNeedsGemini);
+      if (assistantProvider() !== 'gemini') return await reply(t.voiceNeedsGemini);
       if ((voice.duration ?? 0) > MAX_VOICE_SECONDS || (voice.file_size ?? 0) > MAX_VOICE_BYTES) return await reply(t.voiceTooLong);
       const type = /^audio\/(ogg|mpeg|mp3|wav|x-wav|flac|aac|mp4)$/.test(voice.mime_type ?? '') ? (voice.mime_type as string) : 'audio/ogg';
       audio.push({ mediaType: type, data: Buffer.from(await downloadFile(voice.file_id)).toString('base64') });

@@ -12,6 +12,7 @@ import {
 import type { Expense } from '../../shared/types.js';
 import { checkBudget } from './budget.js';
 import type { Db, Row } from './db.js';
+import { storeFile } from './fileStore.js';
 import { HttpError, type Req, type Res, sendJson } from './http.js';
 import { upsert } from './models.js';
 import { notify } from './push.js';
@@ -209,13 +210,14 @@ export const postPolicyAttachment = async (db: Db, req: Req, res: Res, policyId:
   if (Number(have[0]?.n) >= MAX_FILES) throw new HttpError(400, 'Too many files for this policy', 'too_many');
   const mime = /^data:([^;]+);base64,/.exec(file.dataUrl)?.[1] ?? 'application/octet-stream';
   const bytes = Buffer.byteLength(file.dataUrl.slice(file.dataUrl.indexOf(',') + 1), 'base64');
+  const id = `att-${randomUUID()}`;
   await db.query(`INSERT INTO attachments (id, owner_kind, owner_id, name, mime, size, data) VALUES ($1,'policy',$2,$3,$4,$5,$6)`, [
-    `att-${randomUUID()}`,
+    id,
     policyId,
     file.name,
     mime,
     bytes,
-    file.dataUrl,
+    await storeFile(id, mime, file.dataUrl),
   ]);
   await send(db, res);
 };

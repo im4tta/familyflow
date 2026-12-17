@@ -1,8 +1,8 @@
-import { Buffer } from 'node:buffer';
 import { type ArchiveFile, buildArchive } from '../../shared/backupFormat.js';
 import { phnomPenhDate, toISODate } from '../../shared/dates.js';
 import { DATA_TABLES, type DataTable } from './dataTables.js';
 import type { Db, Row } from './db.js';
+import { readFile } from './fileStore.js';
 import { HttpError, type Req, type Res, sendJson } from './http.js';
 import { requireUser } from './session.js';
 import { sendDocument, sendMessage, telegramConfigured } from './telegram.js';
@@ -43,16 +43,14 @@ const readTable = async (db: Db, table: DataTable): Promise<Row[]> => {
   }
 };
 
-const dataUrl = /^data:([^;]+);base64,(.*)$/s;
-
 /** The attached photos and PDFs, a few at a time (each can weigh a few megabytes). */
 const readFiles = async (db: Db): Promise<ArchiveFile[]> => {
   const out: ArchiveFile[] = [];
   for (let offset = 0; ; offset += 3) {
     const rows = await db.query<{ id: string; name: string; data: string }>(`SELECT id, name, data FROM attachments ORDER BY id LIMIT 3 OFFSET $1`, [offset]);
     for (const r of rows) {
-      const m = dataUrl.exec(r.data);
-      if (m) out.push({ id: r.id, name: r.name, mime: m[1], bytes: new Uint8Array(Buffer.from(m[2], 'base64')) });
+      const file = await readFile(r.data);
+      if (file) out.push({ id: r.id, name: r.name, mime: file.mime, bytes: new Uint8Array(file.bytes) });
     }
     if (rows.length < 3) return out;
   }

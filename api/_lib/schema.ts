@@ -5,7 +5,7 @@ import type { Db } from './db.js';
  * against the existing production database (no data is dropped or rewritten) as well as a fresh one.
  * Bump SCHEMA_VERSION when adding a statement; each server instance checks the version once.
  */
-const SCHEMA_VERSION = 28;
+const SCHEMA_VERSION = 29;
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
@@ -226,6 +226,9 @@ const COLUMNS = [
   `ALTER TABLE milestones ADD COLUMN IF NOT EXISTS child_id TEXT`,
   // v22: household income per month, optional, for the finance overview
   `ALTER TABLE app_settings ADD COLUMN IF NOT EXISTS monthly_income NUMERIC`,
+  // v29: an email login kept by Neon Auth, linked to the account by its owner (see neonAuth.ts)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS neon_auth_sub TEXT`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS neon_auth_email TEXT`,
 ];
 
 const INDEXES = [
@@ -244,6 +247,7 @@ const INDEXES = [
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_loan_payments_installment ON loan_payments(loan_id, installment_no) WHERE installment_no IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS idx_loan_payments_loan ON loan_payments(loan_id)`,
   `CREATE INDEX IF NOT EXISTS idx_chore_runs_open ON chore_runs(status, due_date)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_neon_auth ON users(neon_auth_sub) WHERE neon_auth_sub IS NOT NULL`,
 ];
 
 // Budget and loan tracking belong to the household, not to whoever happened to save them. Copy the most complete
