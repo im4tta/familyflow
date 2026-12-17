@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assistantProvider } from '../api/_lib/aiProvider';
@@ -6,6 +7,10 @@ import { readFile, storeFile, sweepStoredFiles } from '../api/_lib/fileStore';
 import { forgetNeonCatalog, pickNeonModel } from '../api/_lib/neonAi';
 import { call, login } from './fakeTelegram';
 import { memoryDb } from './helpers';
+
+// Throwaway passwords, new on every run.
+const DAD_PW = randomUUID();
+const MOM_PW = randomUUID();
 
 vi.mock('web-push', () => ({ default: { setVapidDetails: () => {}, sendNotification: async () => {} } }));
 
@@ -43,8 +48,8 @@ const saved = Object.fromEntries(NEON_ENV.map((k) => [k, process.env[k]]));
 beforeAll(() => {
   process.env.SESSION_SECRET = 'x'.repeat(48);
   process.env.FAMILY_USERS = JSON.stringify([
-    { username: 'Kosal', name: 'Dad', role: 'Admin', password: 'correct-horse-1' },
-    { username: 'Chanthy', name: 'Mom', role: 'Admin', password: 'correct-horse-2' },
+    { username: 'Kosal', name: 'Dad', role: 'Admin', password: DAD_PW },
+    { username: 'Chanthy', name: 'Mom', role: 'Admin', password: MOM_PW },
   ]);
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const req = input instanceof Request ? input : new Request(String(input), init);
@@ -125,7 +130,7 @@ describe('AI Gateway', () => {
       asked.push({ model: body.model, tools: body.tools, messages: body.messages, auth: init.headers.get('authorization') });
       return Response.json({ choices: [{ message: answers.shift(), finish_reason: 'stop' }] });
     });
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     const r = await call({ method: 'POST', url: '/api/ask', cookie: dad, body: { text: 'What is coming up?' } });
     expect(r.status).toBe(200);
     expect(r.body.reply).toBe('Nothing is coming up this week.');
@@ -144,7 +149,7 @@ describe('AI Gateway', () => {
         ? catalog([{ id: 'glm-5-4', enabled: true }])
         : Response.json({ error: { message: 'x', unavailable_reason: 'paid_plan_required' } }, { status: 403 }),
     );
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     const check = await call({ method: 'POST', url: '/api/telegram/test-ai', cookie: dad });
     expect(check.body).toMatchObject({ ok: false, provider: 'neon', problem: 'unavailable' });
     expect(check.body.detail).toContain('no AI credits');
@@ -188,7 +193,7 @@ describe('Neon Auth (email sign-in)', () => {
     expect(before.status).toBe(403);
     expect(before.body.code).toBe('neon_auth_not_linked');
 
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     const linked = await call({ method: 'POST', url: '/api/auth/neon/link', cookie: dad, body: { token } });
     expect(linked.body).toEqual({ linked: 'kosal@example.com' });
 
@@ -198,7 +203,7 @@ describe('Neon Auth (email sign-in)', () => {
     expect(String(after.headers['set-cookie'])).toContain('ff_session=');
 
     // The same Neon Auth login cannot be linked to a second account.
-    const mom = await login('Chanthy', 'correct-horse-2');
+    const mom = await login('Chanthy', MOM_PW);
     const taken = await call({ method: 'POST', url: '/api/auth/neon/link', cookie: mom, body: { token: await sign({ sub: 'user-1' }) } });
     expect(taken.status).toBe(409);
 
@@ -208,7 +213,7 @@ describe('Neon Auth (email sign-in)', () => {
   });
 
   it('refuses a token from another issuer, an expired one and a forged one', async () => {
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     await call({ method: 'POST', url: '/api/auth/neon/link', cookie: dad, body: { token: await sign({ sub: 'user-2' }) } });
     expect((await signIn(await sign({ sub: 'user-2' }, { issuer: 'https://evil.example' }))).status).toBe(401);
     expect((await signIn(await sign({ sub: 'user-2' }, { expires: '-1m' }))).status).toBe(401);
@@ -262,7 +267,7 @@ describe('Object Storage', () => {
   const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
   it('keeps an uploaded photo in the bucket, the row only points at it, and the app serves it back', async () => {
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     await call({
       method: 'PUT',
       url: '/api/data/caregivers/kid-1',
@@ -314,13 +319,13 @@ describe('Object Storage', () => {
 
 describe('Realtime', () => {
   it('seals the board’s live query for a signed-in parent, and offers nothing when Realtime is not set up', async () => {
-    const dad = await login('Kosal', 'correct-horse-1');
+    const dad = await login('Kosal', DAD_PW);
     expect((await call({ method: 'POST', url: '/api/live/board', cookie: dad })).body).toEqual({ url: null, sealed: null });
     expect((await call({ method: 'POST', url: '/api/live/board' })).status).toBe(401);
 
     process.env.NEON_REALTIME_URL = 'wss://ep-test.rt.example.neon.tech/';
     process.env.NEON_REALTIME_SECRET = `nrt_live_1${Buffer.alloc(32, 7).toString('base64url')}`;
-    process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://u:p@ep-test.example.neon.tech/neondb?sslmode=require';
+    process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://ep-test.example.neon.tech/neondb?sslmode=require';
     const r = await call({ method: 'POST', url: '/api/live/board', cookie: dad });
     expect(r.status).toBe(200);
     expect(r.body.url).toBe('wss://ep-test.rt.example.neon.tech/');
