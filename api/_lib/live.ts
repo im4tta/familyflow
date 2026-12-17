@@ -7,17 +7,15 @@
  * GET /board, so what a person may see is decided in one place; the live query only says when to fetch it again.
  */
 import { createRealtime, rawSql } from '@neon/realtime/server';
-import type { Db } from './db.js';
+import { type Db, databaseName } from './db.js';
 import { type Req, type Res, sendJson } from './http.js';
 import { requireUser } from './session.js';
 
 const settings = () => {
   const url = process.env.NEON_REALTIME_URL?.trim();
   const secret = process.env.NEON_REALTIME_SECRET?.trim();
-  const dbUrl = process.env.DATABASE_URL;
-  if (!url || !secret || !dbUrl) return null;
-  const db = decodeURIComponent(new URL(dbUrl).pathname.replace(/^\//, '')) || 'neondb';
-  return { url, secret, db };
+  if (!url || !secret || !process.env.DATABASE_URL) return null;
+  return { url, secret, db: databaseName() };
 };
 
 let server: { key: string; realtime: ReturnType<typeof createRealtime> } | null = null;

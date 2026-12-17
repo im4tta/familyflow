@@ -29,11 +29,58 @@ export const connect = (url: string): Db => {
   };
 };
 
+/** A pasted value without what often comes along with it: spaces, quotes, a `psql` or `DATABASE_URL=` prefix. */
+const pasted = (raw: string | undefined) =>
+  (raw ?? '')
+    .trim()
+    .replace(/^psql\s+/, '')
+    .replace(/^DATABASE_URL\s*=\s*/, '')
+    .replace(/^(['"])(.*)\1$/, '$2')
+    .trim();
+
+/**
+ * DATABASE_URL as Neon expects it. Fixes what a hand-pasted value often carries (spaces, quotes, a `psql` or
+ * `DATABASE_URL=` prefix), takes the password from PGPASSWORD / POSTGRES_PASSWORD when the URL has none (as the Neon
+ * integration sets them), and otherwise says what is wrong instead of failing later as "cannot reach the database".
+ */
+export const databaseUrl = (raw = process.env.DATABASE_URL, env: Record<string, string | undefined> = process.env): string => {
+  const value = pasted(raw);
+  if (!value) throw new HttpError(500, 'DATABASE_URL is not set on the server. Add it in Vercel, then redeploy.', 'config');
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new HttpError(500, 'DATABASE_URL is not a connection string. Paste the one from Neon (postgresql://…), then redeploy.', 'config');
+  }
+  if (!/^postgres(ql)?:$/.test(url.protocol)) {
+    throw new HttpError(500, 'DATABASE_URL must start with postgresql://. Paste the one from Neon, then redeploy.', 'config');
+  }
+  if (!url.password) {
+    const password = env.PGPASSWORD || env.POSTGRES_PASSWORD;
+    if (!password) {
+      throw new HttpError(
+        500,
+        'DATABASE_URL has no password. In Neon → Connect, turn on "Show password", copy the whole string into DATABASE_URL in Vercel, then redeploy.',
+        'config',
+      );
+    }
+    url.password = password;
+  }
+  return url.toString();
+};
+
+/** The database name in DATABASE_URL ('neondb' when it cannot be read); needs no password. */
+export const databaseName = (raw = process.env.DATABASE_URL): string => {
+  try {
+    return decodeURIComponent(new URL(pasted(raw)).pathname.replace(/^\//, '')) || 'neondb';
+  } catch {
+    return 'neondb';
+  }
+};
+
 export const getDb = (): Db => {
   if (current) return current;
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new HttpError(500, 'DATABASE_URL is not set on the server. Add it in Vercel, then redeploy.', 'config');
-  current = connect(url);
+  current = connect(databaseUrl());
   return current;
 };
 
