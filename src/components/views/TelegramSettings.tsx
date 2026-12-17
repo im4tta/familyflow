@@ -160,8 +160,8 @@ export const TelegramSettings: React.FC<{ isAdmin: boolean; t: TranslateFn; sett
               subtitle={
                 status.ai === 'gemini'
                   ? `${t('telegramAiGemini')}${isAdmin ? ` · ${t('aiTestHint')}` : ''}`
-                  : status.ai === 'claude'
-                    ? `Claude${isAdmin ? ` · ${t('aiTestHint')}` : ''}`
+                  : status.ai === 'claude' || status.ai === 'neon'
+                    ? `${status.ai === 'claude' ? 'Claude' : 'Neon AI Gateway'}${isAdmin ? ` · ${t('aiTestHint')}` : ''}`
                     : t('telegramAiMissing')
               }
               trailing={

@@ -5,6 +5,7 @@ import { COLLECTIONS, type CollectionName, isCollection } from '../../shared/rec
 import { attachmentInputSchema } from '../../shared/schemas.js';
 import { tellOthers, tellUndone } from './careNews.js';
 import type { Db } from './db.js';
+import { storeFile } from './fileStore.js';
 import { HttpError, type Req, type Res, sendJson } from './http.js';
 import { requireParent } from './session.js';
 
@@ -108,11 +109,12 @@ export const postRecordFile = async (db: Db, req: Req, res: Res, name: string, i
   const mime = /^data:([^;]+);base64,/.exec(file.dataUrl)?.[1] ?? 'application/octet-stream';
   const bytes = Buffer.byteLength(file.dataUrl.slice(file.dataUrl.indexOf(',') + 1), 'base64');
   const fileId = `att-${randomUUID()}`;
+  const stored = await storeFile(fileId, mime, file.dataUrl);
   const record = { ...data, fileIds: [...files, fileId] };
   await db.batch([
     {
       text: `INSERT INTO attachments (id, owner_kind, owner_id, name, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      params: [fileId, collection, id, file.name, mime, bytes, file.dataUrl],
+      params: [fileId, collection, id, file.name, mime, bytes, stored],
     },
     { text: `UPDATE family_records SET data = $2::jsonb, updated_at = now() WHERE id = $1`, params: [id, JSON.stringify(record)] },
   ]);

@@ -8,9 +8,11 @@
     "scripts/restore-backup.ts",
     "tests/**/*.test.ts",
     "src/**/*.test.{ts,tsx}",
-    "tests/helpers.ts"
+    "tests/helpers.ts",
+    "neon.ts",
+    "functions/*.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "shared/**/*.ts", "scripts/**/*.{ts,mjs}"],
+  "project": ["src/**/*.{ts,tsx}", "api/**/*.ts", "shared/**/*.ts", "scripts/**/*.{ts,mjs}", "functions/**/*.ts"],
   "ignoreDependencies": [
     "@fontsource/kantumruy-pro",
     "@fontsource-variable/inter",

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { isRealDate } from '../../shared/policy.js';
 import { type Memory, memoryInputSchema } from '../../shared/schemas.js';
 import type { Db, Row } from './db.js';
+import { storeFile } from './fileStore.js';
 import { HttpError, type Req, type Res, sendJson } from './http.js';
 import { requireUser } from './session.js';
 
@@ -41,13 +42,14 @@ export const putMemory = async (db: Db, req: Req, res: Res, id: string) => {
   if (m.photo) {
     photoId = `att-${randomUUID()}`;
     const bytes = Buffer.byteLength(m.photo.slice(m.photo.indexOf(',') + 1), 'base64');
+    const mime = /^data:([^;]+);/.exec(m.photo)?.[1] ?? 'image/jpeg';
     await db.query(`INSERT INTO attachments (id, owner_kind, owner_id, name, mime, size, data) VALUES ($1,'memory',$2,$3,$4,$5,$6)`, [
       photoId,
       id,
       'photo.jpg',
-      /^data:([^;]+);/.exec(m.photo)?.[1] ?? 'image/jpeg',
+      mime,
       bytes,
-      m.photo,
+      await storeFile(photoId, mime, m.photo),
     ]);
     if (before) await db.query(`DELETE FROM attachments WHERE id = $1`, [before]);
   }

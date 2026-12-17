@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { readArchive } from '../../shared/backupFormat.js';
 import { BACKUP_TABLES } from './backup.js';
 import type { Db } from './db.js';
+import { storeFile } from './fileStore.js';
 import { hashPassword } from './password.js';
 import { ensureSchema } from './schema.js';
 import { randomToken } from './token.js';
@@ -27,12 +28,15 @@ export const restoreBackup = async (db: Db, bytes: Uint8Array): Promise<RestoreR
   const fileById = new Map(files.map((f) => [f.id, f]));
   const attachments = (tables.attachments ?? []) as { id: string; mime?: string }[];
   const restorable = attachments.filter((a) => fileById.has(a.id));
+  // Each file goes back where new files go: Neon Object Storage when it is set up, else into the row (fileStore.ts).
+  const stored = new Map<string, string>();
+  for (const a of restorable) {
+    const f = fileById.get(a.id);
+    const mime = f?.mime ?? a.mime ?? 'application/octet-stream';
+    stored.set(a.id, await storeFile(a.id, mime, `data:${mime};base64,${Buffer.from(f?.bytes ?? new Uint8Array()).toString('base64')}`));
+  }
   const rowsFor = (name: string): unknown[] => {
-    if (name === 'attachments')
-      return restorable.map((a) => {
-        const f = fileById.get(a.id);
-        return { ...a, data: `data:${f?.mime ?? a.mime};base64,${Buffer.from(f?.bytes ?? new Uint8Array()).toString('base64')}` };
-      });
+    if (name === 'attachments') return restorable.map((a) => ({ ...a, data: stored.get(a.id) }));
     return tables[name] ?? [];
   };
 

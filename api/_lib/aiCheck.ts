@@ -1,6 +1,7 @@
 import type { AiCheck } from '../../shared/types.js';
 import { anthropic, assistantProvider, CLAUDE_MODEL } from './aiProvider.js';
 import { AssistantError, geminiSession } from './gemini.js';
+import { neonChat } from './neonAi.js';
 
 /**
  * A one-word question to the AI, to find out whether it answers and which model does. When it does not, the reason is
@@ -14,6 +15,10 @@ export const checkAi = async (): Promise<AiCheck> => {
     if (provider === 'claude') {
       await anthropic().messages.create({ model: CLAUDE_MODEL, max_tokens: 16, messages: [{ role: 'user', content: 'Reply with the single word: ok' }] });
       return { ok: true, provider, model: CLAUDE_MODEL, ms: Date.now() - started };
+    }
+    if (provider === 'neon') {
+      const { model } = await neonChat({ messages: [{ role: 'user', content: 'Reply with the single word: ok' }], max_tokens: 16, temperature: 0 });
+      return { ok: true, provider, model, ms: Date.now() - started };
     }
     const generate = geminiSession();
     await generate(

@@ -110,6 +110,11 @@ export interface Bootstrap {
 
 export const fetchBootstrap = () => request<Bootstrap>('GET', '/bootstrap');
 export const loginWithPassword = (username: string, password: string) => request<{ user: User }>('POST', '/auth/login', { username, password });
+/** Neon Auth (email sign-in): the JWT from neonAuth.ts in, the family account it is linked to out. */
+export const loginWithNeonAuth = (token: string) => request<{ user: User }>('POST', '/auth/neon', { token });
+export const fetchNeonAuthLink = () => request<{ configured: boolean; linked: string | null }>('GET', '/auth/neon/link');
+export const linkNeonAuth = (token: string) => request<{ linked: string }>('POST', '/auth/neon/link', { token });
+export const unlinkNeonAuth = () => request<{ linked: null }>('DELETE', '/auth/neon/link');
 /** Signing in with Telegram on a browser: a request and the link that opens the bot on it, then asked every few seconds until Yes is tapped there. */
 export const startTelegramSignIn = () => request<{ secret: string; url: string; bot: string; expiresInSeconds: number }>('POST', '/auth/telegram/start');
 export const pollTelegramSignIn = (secret: string) => request<{ pending: true } | { user: User; token: string }>('POST', '/auth/telegram/poll', { secret });
@@ -229,8 +234,8 @@ export const wipeFamilyData = (password: string) => request('POST', '/admin/rese
 
 export interface TelegramStatus {
   configured: boolean;
-  /** Which AI understands free text and photos: Claude (ANTHROPIC_API_KEY) or Gemini (GEMINI_API_KEY); null when neither is set. */
-  ai: 'claude' | 'gemini' | null;
+  /** Which AI understands free text and photos: Claude (ANTHROPIC_API_KEY), Gemini (GEMINI_API_KEY) or the Neon AI Gateway; null when none is set. */
+  ai: 'claude' | 'gemini' | 'neon' | null;
   bot: string | null;
   chats: { chatId: number; title: string; linkedAt: string }[];
   /** Admins only: whether Telegram has been pointed at this deployment. */

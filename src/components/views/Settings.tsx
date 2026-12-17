@@ -319,7 +319,7 @@ export const SettingsView: React.FC<Props> = ({ user, avatar, settings, onSettin
         <p className="px-4 mt-2 text-footnote text-slate-500 dark:text-slate-400">{t('passkeySetupDesc')}</p>
       </Section>
 
-      <AccountSecurity t={t} username={user.username} />
+      <AccountSecurity t={t} username={user.username} name={user.name} />
 
       {/* Appearance */}
       <Section title={t('appearance')}>

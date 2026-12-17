@@ -16,6 +16,8 @@ const SIGNED_OUT_OK = [
   /^GET \/cron\/(reminders|tick)$/,
   /^POST \/auth\/(login|logout|telegram)$/,
   /^POST \/auth\/passkey\/login\/(options|verify)$/,
+  /^GET \/auth\/neon\/config$/,
+  /^POST \/auth\/neon$/,
 ];
 
 const GUEST = [...SIGNED_OUT_OK, /^GET \/bootstrap$/, /^GET \/household$/];

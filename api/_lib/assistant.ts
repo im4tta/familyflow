@@ -25,6 +25,7 @@ import { AssistantError, BLOCKED, geminiSession } from './gemini.js';
 import { loadLoans } from './loans.js';
 import { describeBlocks, giveDose, medicineFacts, medicineHistory, resolveDrug } from './medicine.js';
 import { loadBootstrap, upsert } from './models.js';
+import { imagePart, type NeonMessage, type NeonTool, neonChat } from './neonAi.js';
 import { loadRecords } from './records.js';
 import { generateRecurringExpenses } from './recurring.js';
 
@@ -249,6 +250,9 @@ const claudeTools: Anthropic.Beta.BetaTool[] = toolSchemas.map((t) => ({
   description: t.description,
   input_schema: t.schema as Anthropic.Beta.BetaTool.InputSchema,
 }));
+
+// The Neon AI Gateway speaks OpenAI's chat-completions dialect, which takes the same JSON Schema as Claude.
+const neonTools: NeonTool[] = toolSchemas.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } }));
 
 // Gemini's function declarations take a smaller OpenAPI-style schema; length, range and pattern rules are dropped here
 // and still enforced by the zod check before a tool runs.
@@ -877,6 +881,31 @@ const withClaude = async (ctx: Ctx, context: string, images: Images, text: strin
   throw new AssistantError('too many steps');
 };
 
+const withNeon = async (ctx: Ctx, context: string, images: Images, text: string): Promise<string> => {
+  const messages: NeonMessage[] = [
+    { role: 'system', content: systemPrompt(ctx.inApp) },
+    { role: 'user', content: [{ type: 'text', text: context }, ...images.map((img) => imagePart(img.mediaType, img.data)), { type: 'text', text }] },
+  ];
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const { choice } = await neonChat({ messages, tools: neonTools, tool_choice: 'auto', max_tokens: 8000 });
+    const calls = choice.message.tool_calls ?? [];
+    messages.push({ role: 'assistant', content: choice.message.content ?? null, ...(calls.length ? { tool_calls: calls } : {}) });
+    if (!calls.length) return (choice.message.content ?? '').trim();
+    for (const call of calls) {
+      let input: unknown = {};
+      try {
+        input = JSON.parse(call.function.arguments || '{}');
+      } catch {
+        messages.push({ role: 'tool', tool_call_id: call.id, content: 'Error: the arguments were not valid JSON' });
+        continue;
+      }
+      const { ok, result } = await execute(ctx, call.function.name, input);
+      messages.push({ role: 'tool', tool_call_id: call.id, content: ok ? JSON.stringify(result) : String(result) });
+    }
+  }
+  throw new AssistantError('too many steps');
+};
+
 interface GeminiPart {
   text?: string;
   thought?: boolean;
@@ -950,6 +979,7 @@ export const runAssistant = async (db: Db, user: AssistantUser, input: Assistant
   const text = input.text || (audio.length ? '(a voice message: listen to it and do what it says)' : '(no text, see the image)');
   const provider = assistantProvider();
   if (!provider) throw new Error('No AI provider is configured');
-  if (provider === 'claude' && audio.length) throw new Error('Claude cannot listen to voice messages');
+  if (provider !== 'gemini' && audio.length) throw new Error('Only Gemini can listen to voice messages');
+  if (provider === 'neon') return withNeon(ctx, context, input.images ?? [], text);
   return provider === 'claude' ? withClaude(ctx, context, input.images ?? [], text) : withGemini(ctx, context, input.images ?? [], text, audio);
 };
